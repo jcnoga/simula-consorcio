@@ -245,6 +245,7 @@
                         <div class="form-group full-width"><label>Valor Embutido</label><input type="text" id="valorLanceEmbutidoDisplay" readonly></div>
                         <div class="form-group"><label>Reajuste Anual (%)</label><input type="number" id="taxaReajuste" value="6.0" step="0.1"></div>
                         <div class="form-group"><label id="labelRendimentoExtra">Rend. Extra (R$)</label><input type="number" id="rendimentoCarro" value="0"><span class="helper-text" id="explRendimentoExtra">A partir do mês seguinte</span></div>
+                        <div class="form-group"><label id="labelReajusteRenda">Reajuste do Aluguel (% a.a.)</label><input type="number" id="taxaReajusteRenda" value="4.0" step="0.1"><span class="helper-text">A cada 12 meses de aluguel</span></div>
                         <button class="calc-btn" onclick="calcularConsorcio()">CALCULAR CONSÓRCIO</button>
                     </div>
                 </div>
@@ -371,9 +372,9 @@
     </script>
     <script>
         const CONFIGS = {
-            consorcio_veiculo: { titulo: "PARÂMETROS (CONS. VEÍCULOS)", carta: 75000, taxa: 23.4, prazo: 76, rendLabel: "Rend. Extra (R$)", expl: "Após contemplação", th: "EXTRA (+)", desc: 30, reaj: 6.0 },
-            consorcio_imovel: { titulo: "PARÂMETROS (CONS. IMÓVEIS)", carta: 400000, taxa: 24.0, prazo: 180, rendLabel: "Aluguel (R$)", expl: "Após chaves", th: "ALUGUEL (+)", desc: 0, reaj: 6.0 },
-            consorcio_equipamento: { titulo: "PARÂMETROS (CONS. EQUIPAMENTOS)", carta: 150000, taxa: 18.0, prazo: 60, rendLabel: "Lucro (R$)", expl: "Retorno produtivo", th: "LUCRO (+)", desc: 0, reaj: 5.0 },
+            consorcio_veiculo: { titulo: "PARÂMETROS (CONS. VEÍCULOS)", carta: 75000, taxa: 23.4, prazo: 76, rendLabel: "Rend. Extra (R$)", expl: "Após contemplação", th: "EXTRA (+)", desc: 30, reaj: 6.0, reajRendaLabel: "Reajuste do Rend. Extra (% a.a.)", reajRenda: 0 },
+            consorcio_imovel: { titulo: "PARÂMETROS (CONS. IMÓVEIS)", carta: 400000, taxa: 24.0, prazo: 180, rendLabel: "Aluguel (R$)", expl: "Após chaves", th: "ALUGUEL (+)", desc: 0, reaj: 6.0, reajRendaLabel: "Reajuste do Aluguel (% a.a.)", reajRenda: 4.0 },
+            consorcio_equipamento: { titulo: "PARÂMETROS (CONS. EQUIPAMENTOS)", carta: 150000, taxa: 18.0, prazo: 60, rendLabel: "Lucro (R$)", expl: "Retorno produtivo", th: "LUCRO (+)", desc: 0, reaj: 5.0, reajRendaLabel: "Reajuste do Lucro (% a.a.)", reajRenda: 0 },
             financiamento_cdb: { titulo: "PARÂMETROS (FINANC. GARANTIA CDB)" }
         };
         const formatarMoeda = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -405,6 +406,8 @@
                 document.getElementById('prazoTotal').value = c.prazo;
                 document.getElementById('pctDesconto').value = c.desc;
                 document.getElementById('taxaReajuste').value = c.reaj;
+                document.getElementById('labelReajusteRenda').innerText = c.reajRendaLabel;
+                document.getElementById('taxaReajusteRenda').value = c.reajRenda;
                 window.atualizarDadosEntrada();
                 window.calcularConsorcio();
             } else {
@@ -435,13 +438,13 @@
         }
 
         window.calcularConsorcio = function() {
-            const valApp = getFloat('valorAplicado'); const rendMes = getFloat('rendimentoMensal')/100; const carta = getFloat('valorCarta'); const taxa = getFloat('taxaAdmin'); const prazo = getInt('prazoTotal'); const mesCont = getInt('mesContemplacao'); const desc = getFloat('pctDesconto'); const livre = getFloat('lanceLivre'); const pctEmb = getFloat('pctLanceEmbutido'); const extra = getFloat('rendimentoCarro'); const reaj = getFloat('taxaReajuste')/100;
+            const valApp = getFloat('valorAplicado'); const rendMes = getFloat('rendimentoMensal')/100; const carta = getFloat('valorCarta'); const taxa = getFloat('taxaAdmin'); const prazo = getInt('prazoTotal'); const mesCont = getInt('mesContemplacao'); const desc = getFloat('pctDesconto'); const livre = getFloat('lanceLivre'); const pctEmb = getFloat('pctLanceEmbutido'); const extra = getFloat('rendimentoCarro'); const reaj = getFloat('taxaReajuste')/100; const reajRenda = getFloat('taxaReajusteRenda')/100;
             if (mesCont <= 0 || prazo <= 0 || mesCont > prazo) return;
             const divTotal = carta * (1 + (taxa/100)); const parcCheia = divTotal/prazo; const parcAntes = parcCheia * (1 - (desc/100)); const valEmb = carta * (pctEmb/100); const totalLance = livre + valEmb; const lib = carta - valEmb; const pagoAteCont = parcAntes * (mesCont - 1); const sDevedor = divTotal - pagoAteCont - parcAntes; const sPosLance = Math.max(0, sDevedor - totalLance); const mesesRest = prazo - mesCont; const parcApos = mesesRest > 0 ? sPosLance / mesesRest : 0;
             let saldo = valApp; let html = ""; let saldoCont = 0; let totalPago = 0; let fatorReaj = 1;
             for(let i=1; i<=prazo; i++) {
                 if(i > 1 && (i - 1) % 12 === 0) fatorReaj *= (1 + reaj);
-                let sIni = saldo; let rApp = sIni * rendMes; let pParc = (i < mesCont) ? parcAntes : (i === mesCont ? parcAntes : parcApos); let pLance = (i === mesCont) ? livre : 0; let pExtra = (i > mesCont) ? extra : 0; let cls = (i === mesCont) ? "contemplacao-row" : ""; let pParcReaj = pParc * fatorReaj;
+                let sIni = saldo; let rApp = sIni * rendMes; let pParc = (i < mesCont) ? parcAntes : (i === mesCont ? parcAntes : parcApos); let pLance = (i === mesCont) ? livre : 0; let pExtra = (i > mesCont) ? extra * Math.pow(1 + reajRenda, Math.floor((i - mesCont - 1) / 12)) : 0; /* aluguel/renda reajustado a cada 12 meses recebidos */ let cls = (i === mesCont) ? "contemplacao-row" : ""; let pParcReaj = pParc * fatorReaj;
                 totalPago += pParcReaj + pLance;
                 saldo = sIni + rApp + pExtra - pParcReaj - pLance;
                 if(i === mesCont) saldoCont = saldo;
@@ -509,7 +512,7 @@
                         <p> • <strong>Prazo e Taxa:</strong> O custo total (carta + taxa de <strong>${getFloat('taxaAdmin')}%</strong>) é dividido pelo prazo de <strong>${getInt('prazoTotal')} meses</strong> para definir a parcela cheia.</p>
                         <p> • <strong>Contemplação e Lances:</strong> Você simulou ser contemplado no mês <strong>${getInt('mesContemplacao')}</strong>, possivelmente através de um lance total de <strong>${formatarMoeda(getFloat('lanceLivre') + (getFloat('valorCarta') * getFloat('pctLanceEmbutido') / 100))}</strong>. O lance adianta parcelas, reduzindo o saldo devedor e, consequentemente, o valor das parcelas futuras.</p>
                         <p> • <strong>Aplicação Financeira:</strong> Sua aplicação inicial de <strong>${formatarMoeda(getFloat('valorAplicado'))}</strong>, com rendimento de <strong>${getFloat('rendimentoMensal')}% a.m.</strong>, serve como seu caixa. A tabela "Fluxo de Caixa" mostra como esse dinheiro é usado para pagar as parcelas e o lance, e como seu saldo evolui.</p>
-                        <p> • <strong>Renda Extra:</strong> Após a contemplação, o valor de <strong>${formatarMoeda(getFloat('rendimentoCarro'))}</strong> ajuda a pagar as parcelas restantes, aliviando seu fluxo de caixa mensal.</p>`;
+                        <p> • <strong>Renda Extra:</strong> Após a contemplação, o valor de <strong>${formatarMoeda(getFloat('rendimentoCarro'))}</strong> ajuda a pagar as parcelas restantes, aliviando seu fluxo de caixa mensal. Ele é reajustado em <strong>${getFloat('taxaReajusteRenda')}% ao ano</strong> (a cada 12 meses recebidos).</p>`;
                     break;
                 case 'financiamento_cdb':
                     title = 'Como Funciona o Financiamento com Garantia em CDB';
