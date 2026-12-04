@@ -243,9 +243,12 @@
                         <div class="form-group"><label>Lance Livre (R$)</label><input type="number" id="lanceLivre" value="30000"></div>
                         <div class="form-group"><label>% Lance Embutido</label><input type="number" id="pctLanceEmbutido" value="20" oninput="atualizarDadosEntrada()"></div>
                         <div class="form-group full-width"><label>Valor Embutido</label><input type="text" id="valorLanceEmbutidoDisplay" readonly></div>
-                        <div class="form-group"><label>Reajuste Anual (%)</label><input type="number" id="taxaReajuste" value="6.0" step="0.1"></div>
+                        <div class="form-group"><label>Reajuste Anual (%)</label><input type="number" id="taxaReajuste" value="6.0" step="0.1" oninput="atualizarDadosEntrada()"></div>
                         <div class="form-group"><label id="labelRendimentoExtra">Rend. Extra (R$)</label><input type="number" id="rendimentoCarro" value="0"><span class="helper-text" id="explRendimentoExtra">A partir do mês seguinte</span></div>
                         <div class="form-group"><label id="labelReajusteRenda">Reajuste do Aluguel (% a.a.)</label><input type="number" id="taxaReajusteRenda" value="4.0" step="0.1"><span class="helper-text">A cada 12 meses de aluguel</span></div>
+                        <div class="form-group imovel-only"><label>Valor do Imóvel (R$)</label><input type="number" id="valorImovel" value="75000" oninput="this.dataset.manual='1'; calcularConsorcio()"><span class="helper-text">Sugerido: o valor da carta</span></div>
+                        <div class="form-group imovel-only"><label>Valorização do Imóvel (% a.a.)</label><input type="number" id="valorizacaoImovel" value="6.0" step="0.1" oninput="this.dataset.manual='1'; calcularConsorcio()"><span class="helper-text">Sugerido: o reajuste da carta</span></div>
+                        <div class="form-group"><label>Inflação (% a.a.)</label><input type="number" id="taxaInflacao" value="4.0" step="0.1" oninput="calcularConsorcio()"><span class="helper-text">Para mostrar em valores de hoje</span></div>
                         <button class="calc-btn" onclick="calcularConsorcio()">CALCULAR CONSÓRCIO</button>
                     </div>
                 </div>
@@ -277,6 +280,12 @@
                     <div class="result-row"><div class="res-label-group"><span class="res-label">Total Pago (Est.)</span></div><span class="res-value" id="resTotalPago">R$ 0,00</span></div>
                     <hr class="dashed-separator">
                     <div class="result-row"><div class="res-label-group"><span class="res-label" style="font-weight:bold;">Saldo na Contemplação</span></div><span class="res-value" id="resValorAplicacao">R$ 0,00</span></div>
+                    <hr class="dashed-separator">
+                    <div class="result-row imovel-only"><div class="res-label-group"><span class="res-label">Valor do Imóvel na Contemplação</span><span class="res-desc" id="resImovelContDesc">Com a valorização</span></div><span class="res-value" id="resImovelCont">R$ 0,00</span></div>
+                    <div class="result-row imovel-only"><div class="res-label-group"><span class="res-label">Valor do Imóvel no Fim</span><span class="res-desc" id="resImovelFimDesc">Com a valorização</span></div><span class="res-value text-green" id="resImovelFim">R$ 0,00</span></div>
+                    <div class="result-row"><div class="res-label-group"><span class="res-label">Saldo Final da Aplicação</span><span class="res-desc">No último mês</span></div><span class="res-value" id="resSaldoFinal">R$ 0,00</span></div>
+                    <div class="result-row"><div class="res-label-group"><span class="res-label" style="font-weight:bold;">Patrimônio Final</span><span class="res-desc" id="resPatrimonioDesc">Saldo + imóvel</span></div><span class="res-value text-blue" id="resPatrimonioFinal">R$ 0,00</span></div>
+                    <div class="result-row"><div class="res-label-group"><span class="res-label" style="font-weight:bold;">Patrimônio Final em Valores de Hoje</span><span class="res-desc" id="resInflacaoDesc">Descontada a inflação</span></div><span class="res-value text-green" id="resPatrimonioHoje">R$ 0,00</span></div>
                 </div>
                 <div id="financiamento-results" style="display:none;">
                     <div class="result-row"><div class="res-label-group"><span class="res-label">Valor Financiado</span><span class="res-desc">Bem - Garantia (CDB)</span></div><span class="res-value text-blue" id="res-fin-valor-financiado">R$ 0,00</span></div>
@@ -301,10 +310,21 @@
                 <h2>FLUXO DE CAIXA DO INVESTIMENTO</h2>
                 <div class="table-container">
                     <table id="tabelaEvolucao">
-                        <thead><tr><th>MÊS</th><th>SALDO INICIAL</th><th>REND. (+)</th><th id="thRendaExtra">EXTRA (+)</th><th>PARCELA (-)</th><th>LANCE (-)</th><th>SALDO FINAL</th></tr></thead>
+                        <thead><tr><th>MÊS</th><th>SALDO INICIAL</th><th>REND. (+)</th><th id="thRendaExtra">EXTRA (+)</th><th>PARCELA (-)</th><th>LANCE (-)</th><th>SALDO FINAL</th><th class="imovel-only">VALOR IMÓVEL</th><th title="Saldo + imóvel − parcelas que faltam">PATRIM. LÍQ.</th><th title="Patrimônio líquido descontada a inflação">PATRIM. (HOJE)</th></tr></thead>
                         <tbody></tbody>
                     </table>
                 </div>
+            </div>
+            <div class="card full-width imovel-only" id="comparativo-card">
+                <h2>RESUMO: COMPRAR À VISTA x CONSÓRCIO</h2>
+                <p class="helper-text" style="margin-bottom:10px;">Mesmo ponto de partida nos dois casos: a Aplicação Inicial rendendo a mesma taxa. À vista: o imóvel é pago no mês 1 e o aluguel começa no mês seguinte. Saldo negativo = dinheiro que faltaria (cresce na mesma taxa).</p>
+                <div class="table-container">
+                    <table id="tabelaComparativo">
+                        <thead><tr><th></th><th>À VISTA</th><th>CONSÓRCIO</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <p id="comparativoConclusao" style="font-weight:bold; margin-top:12px; font-size:1.05rem;"></p>
             </div>
              <div class="card full-width" id="financiamento-table-card" style="display: none;">
                 <h2>EVOLUÇÃO DO FINANCIAMENTO E CDB</h2>
@@ -395,6 +415,11 @@
             document.getElementById('financiamento-results').style.display = !isConsorcio ? 'block' : 'none';
             document.getElementById('financiamento-table-card').style.display = !isConsorcio ? 'block' : 'none';
             const c = CONFIGS[type];
+            window.tipoAtual = type;
+            const isImovel = type === 'consorcio_imovel';
+            document.querySelectorAll('.imovel-only').forEach(el => el.style.display = isImovel ? '' : 'none');
+            delete document.getElementById('valorImovel').dataset.manual;
+            delete document.getElementById('valorizacaoImovel').dataset.manual;
             document.getElementById('tituloParametros').innerText = c.titulo;
             document.getElementById('tituloResultados').innerText = isConsorcio ? "RESULTADOS DO CONSÓRCIO" : "RESULTADOS DO FINANCIAMENTO";
             if (isConsorcio) {
@@ -429,6 +454,11 @@
             const pctEmb = getFloat('pctLanceEmbutido');
             const valEmb = carta * (pctEmb/100);
             document.getElementById('valorLanceEmbutidoDisplay').value = formatarMoeda(valEmb);
+            // Sugestões: valor do imóvel = carta; valorização = reajuste da carta (até a pessoa digitar outro valor)
+            const vi = document.getElementById('valorImovel');
+            if (!vi.dataset.manual) vi.value = carta;
+            const vz = document.getElementById('valorizacaoImovel');
+            if (!vz.dataset.manual) vz.value = getFloat('taxaReajuste');
             if (document.getElementById('chkAutoLance').checked) {
                 const meta = getFloat('targetPercent');
                 const valMeta = carta * (meta/100);
@@ -439,6 +469,11 @@
 
         window.calcularConsorcio = function() {
             const valApp = getFloat('valorAplicado'); const rendMes = getFloat('rendimentoMensal')/100; const carta = getFloat('valorCarta'); const taxa = getFloat('taxaAdmin'); const prazo = getInt('prazoTotal'); const mesCont = getInt('mesContemplacao'); const desc = getFloat('pctDesconto'); const livre = getFloat('lanceLivre'); const pctEmb = getFloat('pctLanceEmbutido'); const extra = getFloat('rendimentoCarro'); const reaj = getFloat('taxaReajuste')/100; const reajRenda = getFloat('taxaReajusteRenda')/100;
+            const isImovel = window.tipoAtual === 'consorcio_imovel';
+            const valImovel0 = isImovel ? getFloat('valorImovel') : 0; const valoriz = getFloat('valorizacaoImovel')/100; const infl = getFloat('taxaInflacao')/100;
+            const valorImovelMes = (i) => valImovel0 * Math.pow(1 + valoriz, i/12); // valorização composta, mês a mês
+            const deflator = (i) => Math.pow(1 + infl, i/12); // traz para valores de hoje
+            const hide = isImovel ? '' : ' style="display:none"';
             if (mesCont <= 0 || prazo <= 0 || mesCont > prazo) return;
             const divTotal = carta * (1 + (taxa/100)); const parcCheia = divTotal/prazo; const parcAntes = parcCheia * (1 - (desc/100)); const valEmb = carta * (pctEmb/100); const totalLance = livre + valEmb; const lib = carta - valEmb; const pagoAteCont = parcAntes * (mesCont - 1); const sDevedor = divTotal - pagoAteCont - parcAntes; const sPosLance = Math.max(0, sDevedor - totalLance); const mesesRest = prazo - mesCont; const parcApos = mesesRest > 0 ? sPosLance / mesesRest : 0;
             let saldo = valApp; let html = ""; let saldoCont = 0; let totalPago = 0; let fatorReaj = 1;
@@ -448,7 +483,60 @@
                 totalPago += pParcReaj + pLance;
                 saldo = sIni + rApp + pExtra - pParcReaj - pLance;
                 if(i === mesCont) saldoCont = saldo;
-                html += `<tr class="${cls}"><td>${i}</td><td>${formatarMoeda(sIni)}</td><td style="color:green">+${formatarMoeda(rApp)}</td><td>${pExtra > 0 ? '+' + formatarMoeda(pExtra) : '-'}</td><td style="color:#c0392b">-${formatarMoeda(pParcReaj)}</td><td style="color:#c0392b">${pLance > 0 ? '-' + formatarMoeda(pLance) : '-'}</td><td style="font-weight:bold;color:${saldo < 0 ? '#c0392b' : '#2c3e50'}">${formatarMoeda(saldo)}</td></tr>`;
+                // Patrimônio líquido: saldo da aplicação + imóvel (depois da contemplação) − parcelas que ainda faltam (no valor reajustado de hoje)
+                const vImovel = valorImovelMes(i);
+                const temImovel = isImovel && i >= mesCont;
+                const dividaRest = i >= mesCont ? parcApos * fatorReaj * (prazo - i) : 0;
+                const patrim = saldo + (temImovel ? vImovel - dividaRest : 0);
+                const patrimHoje = patrim / deflator(i);
+                html += `<tr class="${cls}"><td>${i}</td><td>${formatarMoeda(sIni)}</td><td style="color:green">+${formatarMoeda(rApp)}</td><td>${pExtra > 0 ? '+' + formatarMoeda(pExtra) : '-'}</td><td style="color:#c0392b">-${formatarMoeda(pParcReaj)}</td><td style="color:#c0392b">${pLance > 0 ? '-' + formatarMoeda(pLance) : '-'}</td><td style="font-weight:bold;color:${saldo < 0 ? '#c0392b' : '#2c3e50'}">${formatarMoeda(saldo)}</td><td${hide}>${temImovel ? formatarMoeda(vImovel) : '-'}</td><td style="color:${patrim < 0 ? '#c0392b' : '#2c3e50'}">${formatarMoeda(patrim)}</td><td style="color:${patrimHoje < 0 ? '#c0392b' : '#27ae60'}">${formatarMoeda(patrimHoje)}</td></tr>`;
+            }
+            const saldoFinal = saldo;
+            const imovelFim = isImovel ? valorImovelMes(prazo) : 0;
+            const patrimFinal = saldoFinal + imovelFim;
+            const inflAcum = deflator(prazo) - 1;
+            document.getElementById('resImovelCont').innerText = formatarMoeda(valorImovelMes(mesCont));
+            document.getElementById('resImovelContDesc').innerText = `Mês ${mesCont}, valorização de ${getFloat('valorizacaoImovel')}% a.a.`;
+            document.getElementById('resImovelFim').innerText = formatarMoeda(imovelFim);
+            document.getElementById('resImovelFimDesc').innerText = `Mês ${prazo} (${(prazo/12).toFixed(1).replace('.', ',')} anos)`;
+            const elSF = document.getElementById('resSaldoFinal'); elSF.innerText = formatarMoeda(saldoFinal); elSF.style.color = saldoFinal < 0 ? "#c0392b" : "#2c3e50";
+            document.getElementById('resPatrimonioDesc').innerText = isImovel ? "Saldo final + imóvel (já quitado)" : "Saldo final da aplicação";
+            document.getElementById('resPatrimonioFinal').innerText = formatarMoeda(patrimFinal);
+            document.getElementById('resPatrimonioHoje').innerText = formatarMoeda(patrimFinal / deflator(prazo));
+            document.getElementById('resInflacaoDesc').innerText = `Inflação de ${getFloat('taxaInflacao')}% a.a. (acumulada ${(inflAcum*100).toFixed(1).replace('.', ',')}%)`;
+
+            // ---- Resumo À VISTA x CONSÓRCIO (só imóvel) ----
+            if (isImovel) {
+                // À vista: mesma aplicação inicial; paga o imóvel no mês 1; aluguel (reajustado a cada 12 meses) a partir do mês 2.
+                let sV = valApp, aluguelVista = 0;
+                for (let i = 1; i <= prazo; i++) {
+                    const r = sV * rendMes;
+                    const pago = (i === 1) ? valImovel0 : 0;
+                    const alug = (i > 1) ? extra * Math.pow(1 + reajRenda, Math.floor((i - 2) / 12)) : 0;
+                    aluguelVista += alug;
+                    sV = sV + r + alug - pago;
+                }
+                let aluguelCons = 0;
+                for (let i = mesCont + 1; i <= prazo; i++) aluguelCons += extra * Math.pow(1 + reajRenda, Math.floor((i - mesCont - 1) / 12));
+                const patrVista = sV + imovelFim, patrCons = patrimFinal;
+                const def = deflator(prazo);
+                const linhas = [
+                    ["Quando o imóvel é seu", "Mês 1", `Mês ${mesCont}`],
+                    ["Desembolso com o imóvel", formatarMoeda(valImovel0), formatarMoeda(totalPago) + " (parcelas + lance)"],
+                    ["Aluguel recebido no período", formatarMoeda(aluguelVista), formatarMoeda(aluguelCons)],
+                    ["Valor do imóvel no fim", formatarMoeda(imovelFim), formatarMoeda(imovelFim)],
+                    ["Saldo final da aplicação", formatarMoeda(sV), formatarMoeda(saldoFinal)],
+                    ["<b>Patrimônio final</b>", `<b>${formatarMoeda(patrVista)}</b>`, `<b>${formatarMoeda(patrCons)}</b>`],
+                    ["<b>Patrimônio final em valores de hoje</b>", `<b>${formatarMoeda(patrVista / def)}</b>`, `<b>${formatarMoeda(patrCons / def)}</b>`],
+                ];
+                document.querySelector('#tabelaComparativo tbody').innerHTML = linhas.map(l => `<tr><td style="text-align:left">${l[0]}</td><td>${l[1]}</td><td>${l[2]}</td></tr>`).join('');
+                const dif = (patrCons - patrVista) / def;
+                const concl = document.getElementById('comparativoConclusao');
+                if (Math.abs(dif) < 1) { concl.innerText = "Empate: os dois caminhos terminam com o mesmo patrimônio."; concl.style.color = "#2c3e50"; }
+                else {
+                    concl.innerText = `${dif > 0 ? "O CONSÓRCIO" : "COMPRAR À VISTA"} termina com ${formatarMoeda(Math.abs(dif))} a mais, em valores de hoje (${formatarMoeda(Math.abs(patrCons - patrVista))} no valor da época).`;
+                    concl.style.color = dif > 0 ? "#27ae60" : "#2980b9";
+                }
             }
             document.getElementById('resValorLiberado').innerText = formatarMoeda(lib); document.getElementById('resPrestacaoNormal').innerText = formatarMoeda(parcCheia); document.getElementById('resPrestacaoAntes').innerText = formatarMoeda(parcAntes); document.getElementById('resPrestacaoApos').innerText = formatarMoeda(parcApos); document.getElementById('resTotalLances').innerText = formatarMoeda(totalLance); document.getElementById('resTotalPago').innerText = formatarMoeda(totalPago);
             const elSaldo = document.getElementById('resValorAplicacao'); elSaldo.innerText = formatarMoeda(saldoCont); elSaldo.style.color = saldoCont < 0 ? "#c0392b" : "#2c3e50";
@@ -512,7 +600,9 @@
                         <p> • <strong>Prazo e Taxa:</strong> O custo total (carta + taxa de <strong>${getFloat('taxaAdmin')}%</strong>) é dividido pelo prazo de <strong>${getInt('prazoTotal')} meses</strong> para definir a parcela cheia.</p>
                         <p> • <strong>Contemplação e Lances:</strong> Você simulou ser contemplado no mês <strong>${getInt('mesContemplacao')}</strong>, possivelmente através de um lance total de <strong>${formatarMoeda(getFloat('lanceLivre') + (getFloat('valorCarta') * getFloat('pctLanceEmbutido') / 100))}</strong>. O lance adianta parcelas, reduzindo o saldo devedor e, consequentemente, o valor das parcelas futuras.</p>
                         <p> • <strong>Aplicação Financeira:</strong> Sua aplicação inicial de <strong>${formatarMoeda(getFloat('valorAplicado'))}</strong>, com rendimento de <strong>${getFloat('rendimentoMensal')}% a.m.</strong>, serve como seu caixa. A tabela "Fluxo de Caixa" mostra como esse dinheiro é usado para pagar as parcelas e o lance, e como seu saldo evolui.</p>
-                        <p> • <strong>Renda Extra:</strong> Após a contemplação, o valor de <strong>${formatarMoeda(getFloat('rendimentoCarro'))}</strong> ajuda a pagar as parcelas restantes, aliviando seu fluxo de caixa mensal. Ele é reajustado em <strong>${getFloat('taxaReajusteRenda')}% ao ano</strong> (a cada 12 meses recebidos).</p>`;
+                        <p> • <strong>Renda Extra:</strong> Após a contemplação, o valor de <strong>${formatarMoeda(getFloat('rendimentoCarro'))}</strong> ajuda a pagar as parcelas restantes, aliviando seu fluxo de caixa mensal. Ele é reajustado em <strong>${getFloat('taxaReajusteRenda')}% ao ano</strong> (a cada 12 meses recebidos).</p>
+                        ${type === 'consorcio_imovel' ? `<p> • <strong>Imóvel:</strong> vale hoje <strong>${formatarMoeda(getFloat('valorImovel'))}</strong> e valoriza <strong>${getFloat('valorizacaoImovel')}% ao ano</strong>. A partir da contemplação ele entra no seu patrimônio, descontadas as parcelas que ainda faltam.</p>` : ''}
+                        <p> • <strong>Inflação:</strong> com <strong>${getFloat('taxaInflacao')}% ao ano</strong>, a coluna "Patrim. (Hoje)" e o "Patrimônio Final em Valores de Hoje" mostram quanto o resultado vale em dinheiro de hoje.</p>`;
                     break;
                 case 'financiamento_cdb':
                     title = 'Como Funciona o Financiamento com Garantia em CDB';
